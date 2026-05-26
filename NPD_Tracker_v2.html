@@ -1,0 +1,1179 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NPD Management System</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#ffffff;--bg2:#f8f8f7;--bg3:#f1efea;
+  --txt:#1a1a18;--txt2:#6b6a65;--txt3:#9a9890;
+  --brd:rgba(0,0,0,0.12);--brd2:rgba(0,0,0,0.22);
+  --pri:#1a5f7a;--pri-l:#e8f4f8;--pri-m:#2d8bba;
+  --ok:#1D9E75;--ok-l:#E1F5EE;
+  --err:#A32D2D;--err-l:#FCEBEB;
+  --warn:#BA7517;--warn-l:#FAEEDA;
+  --rad:8px;--rad-lg:12px;
+}
+body{font-family:'Segoe UI',Tahoma,sans-serif;font-size:13px;background:var(--bg3);color:var(--txt)}
+
+/* === TOPBAR === */
+.bar{background:var(--bg);border-bottom:1px solid var(--brd);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:52px;position:sticky;top:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.logo{width:30px;height:30px;background:var(--pri);border-radius:8px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:15px;flex-shrink:0}
+.brand-n{font-size:14px;font-weight:700;color:var(--txt)}
+.brand-s{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.04em}
+.nav{display:flex;gap:2px}
+.nb{padding:6px 13px;font-size:12px;border:none;background:none;cursor:pointer;border-radius:6px;color:var(--txt2);display:flex;align-items:center;gap:5px;transition:.15s;white-space:nowrap;font-family:inherit}
+.nb:hover{background:var(--bg2);color:var(--txt)}
+.nb.on{background:var(--pri-l);color:var(--pri);font-weight:700}
+.top-acts{display:flex;gap:8px}
+
+/* === BUTTONS === */
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:var(--rad);font-size:12px;cursor:pointer;font-family:inherit;font-weight:600;white-space:nowrap;transition:.15s;border:none}
+.bo{background:var(--bg);border:1.5px solid var(--brd2)!important;color:var(--txt)}.bo:hover{background:var(--bg2)}
+.bp{background:var(--pri);color:#fff}.bp:hover{background:#145069}
+.bsm{padding:5px 10px;font-size:11px}
+.bg2{background:none;border:none;color:var(--txt2);padding:5px 8px;cursor:pointer;border-radius:6px;font-family:inherit;font-size:12px;display:inline-flex;align-items:center;gap:4px}.bg2:hover{background:var(--bg2)}
+.bdanger{background:none;border:none;color:var(--err);padding:5px 8px;cursor:pointer;border-radius:6px;font-family:inherit;font-size:12px;display:inline-flex;align-items:center;gap:3px}.bdanger:hover{background:var(--err-l)}
+
+/* === LAYOUT === */
+.wrap{padding:20px 24px;max-width:1280px;margin:0 auto}
+.pg{display:none}.pg.on{display:block}
+.spg{display:none}.spg.on{display:block}
+
+/* === STATUS PILLS === */
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:700}
+.p-wait{background:#F1EFE8;color:#444441}
+.p-prog{background:#E1F5EE;color:#085041}
+.p-done{background:#EAF3DE;color:#27500A}
+.p-delay{background:#FCEBEB;color:#791F1F}
+.p-hold{background:#F1EFE8;color:#444441}
+
+/* === BLINKING DOTS === */
+
+/* Clickable metric cards */
+.mc-click{transition:.15s;cursor:pointer}
+.mc-click:hover{border-color:var(--pri)!important;box-shadow:0 2px 10px rgba(26,95,122,.12);transform:translateY(-1px)}
+.mc-click.mc-active{box-shadow:0 0 0 2px var(--pri)!important;background:var(--pri-l)!important}
+.mc-hint{font-size:10px;color:var(--txt3);margin-top:6px;display:flex;align-items:center;gap:3px}
+.mc-click:hover .mc-hint{color:var(--pri)}
+/* Filter buttons */
+.filter-btn{padding:3px 10px;border-radius:20px;border:1px solid var(--brd2);background:var(--bg);color:var(--txt2);font-size:11px;cursor:pointer;font-family:inherit;display:inline-flex;align-items:center;gap:4px;transition:.15s;white-space:nowrap}
+.filter-btn:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-l)}
+.filter-btn.on{border-color:var(--pri);color:var(--pri);background:var(--pri-l);font-weight:700}
+
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+.dot-green{display:inline-block;width:8px;height:8px;border-radius:50%;background:#1D9E75;animation:blink 1.2s infinite;flex-shrink:0}
+.dot-red{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E24B4A;animation:blink 1s infinite;flex-shrink:0}
+.dot-gray{display:inline-block;width:8px;height:8px;border-radius:50%;background:#888;flex-shrink:0}
+.dot-blue{display:inline-block;width:8px;height:8px;border-radius:50%;background:#27500A;flex-shrink:0}
+
+/* === CARDS === */
+.card{background:var(--bg);border:1px solid var(--brd);border-radius:var(--rad-lg)}
+.mg{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.mc{background:var(--bg);border:1px solid var(--brd);border-radius:var(--rad-lg);padding:16px;position:relative;overflow:hidden}
+.ma{position:absolute;top:0;left:0;width:4px;height:100%}
+.mi{position:absolute;top:14px;right:14px;width:30px;height:30px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px}
+.ml{font-size:10px;color:var(--txt3);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px;font-weight:700}
+.mv{font-size:30px;font-weight:700;line-height:1}
+.ms2{font-size:11px;color:var(--txt3);margin-top:5px}
+.cg{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.cc{background:var(--bg);border:1px solid var(--brd);border-radius:var(--rad-lg);padding:16px}
+.ct{font-size:13px;font-weight:700;margin-bottom:3px}
+.cd{font-size:11px;color:var(--txt3);margin-bottom:12px}
+.sb{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid var(--brd)}
+.sl{font-size:13px;font-weight:700;display:flex;align-items:center;gap:7px}
+.sc{background:var(--bg2);color:var(--txt2);font-size:10px;padding:2px 8px;border-radius:20px;border:1px solid var(--brd)}
+.tw{background:var(--bg);border:1px solid var(--brd);border-radius:var(--rad-lg);overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:9px 12px;font-size:10px;color:var(--txt3);font-weight:700;text-transform:uppercase;letter-spacing:.05em;border-bottom:1px solid var(--brd);background:var(--bg2)}
+th:first-child{padding-left:16px}
+td{padding:11px 12px;border-bottom:1px solid var(--brd);font-size:12px;color:var(--txt);vertical-align:middle}
+td:first-child{padding-left:16px}
+tr:last-child td{border-bottom:none}
+tbody tr:hover td{background:var(--bg2);cursor:pointer}
+.pb{flex:1;height:5px;background:var(--bg2);border-radius:3px;overflow:hidden;min-width:50px}
+.pf{height:100%;border-radius:3px;background:var(--pri-m)}
+.pp2{font-size:11px;color:var(--txt2);width:28px;text-align:right}
+.pw{display:flex;align-items:center;gap:7px}
+
+/* === DETAIL === */
+.br{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.bc{font-size:12px;color:var(--txt3);display:flex;align-items:center;gap:5px}
+.dh{background:var(--bg);border:1px solid var(--brd);border-radius:var(--rad-lg);padding:20px 24px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.dn{font-size:18px;font-weight:700;margin-bottom:8px;line-height:1.3}
+.dm{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px}
+.di{display:flex;align-items:center;gap:4px;font-size:12px;color:var(--txt2)}
+.ob{background:var(--pri-l);border-left:3px solid var(--pri);border-radius:0 8px 8px 0;padding:10px 14px;margin-top:10px}
+.ol{font-size:10px;font-weight:700;color:var(--pri);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.ot{font-size:13px;color:#145069;line-height:1.5}
+.tabs{display:flex;border-bottom:2px solid var(--brd);margin-bottom:14px;gap:4px}
+.tb{padding:9px 20px;font-size:13px;border:none;background:none;cursor:pointer;font-family:inherit;color:var(--txt2);border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s;font-weight:600}
+.tb.on{color:var(--pri);border-bottom-color:var(--pri);font-weight:700}
+
+/* === TASK TABLE === */
+.task-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.task-tbl th{padding:8px 10px;text-align:left;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--txt3);background:var(--bg2);border-bottom:1px solid var(--brd)}
+.task-tbl td{padding:9px 10px;border-bottom:1px solid var(--brd);vertical-align:middle}
+.task-tbl tr:last-child td{border-bottom:none}
+.task-tbl tbody tr:hover td{background:#fafaf8}
+.drag-handle{cursor:grab;color:var(--txt3);padding:0 4px;font-size:14px}
+.drag-handle:active{cursor:grabbing}
+.dragging{opacity:.5;background:#e8f4f8!important}
+.drag-over{border-top:2px solid var(--pri)!important}
+
+/* === ADD TASK ROW === */
+.add-task-row{display:flex;align-items:center;gap:10px;padding:10px 14px;border:1.5px dashed var(--brd2);border-radius:10px;margin-top:10px;cursor:pointer;color:var(--txt3);transition:.15s;background:var(--bg)}
+.add-task-row:hover{border-color:var(--pri);color:var(--pri);background:var(--pri-l)}
+
+/* === MODAL === */
+.mw{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);align-items:flex-start;justify-content:center;padding:32px 16px;z-index:200;overflow-y:auto}
+.mw.open{display:flex}
+.mb2{background:var(--bg);border-radius:14px;border:1px solid var(--brd);width:600px;max-width:100%;box-shadow:0 8px 32px rgba(0,0,0,.18)}
+.mh{display:flex;align-items:center;justify-content:space-between;padding:16px 22px;border-bottom:1px solid var(--brd)}
+.mt2{font-size:15px;font-weight:700}
+.mbdy{padding:18px 22px;max-height:70vh;overflow-y:auto}
+.mft{display:flex;justify-content:flex-end;gap:8px;padding:14px 22px;border-top:1px solid var(--brd);background:var(--bg2);border-radius:0 0 14px 14px}
+.fg{margin-bottom:13px}
+.fl{font-size:11px;font-weight:700;color:var(--txt2);margin-bottom:4px;display:block;text-transform:uppercase;letter-spacing:.04em}
+.fi{width:100%;padding:9px 12px;border:1.5px solid var(--brd2);border-radius:var(--rad);font-size:13px;background:var(--bg);color:var(--txt);font-family:inherit;transition:.15s}
+.fi:focus{outline:none;border-color:var(--pri);box-shadow:0 0 0 3px rgba(26,95,122,.1)}
+.fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fr3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.info{background:var(--pri-l);border-radius:8px;padding:9px 13px;font-size:12px;color:#145069;display:flex;align-items:flex-start;gap:7px;margin-bottom:12px}
+.warn-box{font-size:12px;background:#FFF3CD;border-radius:8px;padding:9px 13px;color:#856404;margin-bottom:10px;display:none;border-left:3px solid #ffc107}
+.w100{font-size:12px;background:var(--ok-l);border-radius:8px;padding:9px 13px;color:#085041;margin-bottom:10px;display:none;border-left:3px solid var(--ok)}
+
+/* === MILESTONE === */
+.ms-track{position:relative;padding:36px 0 0;margin-bottom:10px}
+.ms-line{position:absolute;top:9px;left:0;right:0;height:3px;background:var(--brd);border-radius:2px}
+.ms-row{display:flex;justify-content:space-between;position:relative}
+.ms-item{display:flex;flex-direction:column;align-items:center;gap:5px;flex:1;cursor:pointer;transition:.15s}
+.ms-item:hover .ms-dot{transform:scale(1.15)}
+.ms-dot{width:20px;height:20px;border-radius:50%;border:2.5px solid var(--brd2);background:var(--bg);display:flex;align-items:center;justify-content:center;position:relative;z-index:1;font-size:10px;transition:.15s}
+.ms-dot.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.ms-dot.cur{background:var(--pri);border-color:var(--pri);color:#fff;box-shadow:0 0 0 4px var(--pri-l)}
+.ms-dot.late{background:#E24B4A;border-color:#E24B4A;color:#fff}
+.ms-lbl{font-size:10px;color:var(--txt2);text-align:center;max-width:72px;line-height:1.3}
+.ms-lbl.done{color:var(--ok)}.ms-lbl.cur{color:var(--pri);font-weight:700}.ms-lbl.late{color:var(--err)}
+.ms-d{font-size:9px;color:var(--txt3);text-align:center}
+
+/* === MISC === */
+.day-ok{color:#27500A;font-weight:700}
+.day-late{color:#791F1F;font-weight:700}
+.hp-box{border:1.5px dashed var(--brd2);border-radius:8px;padding:8px 12px;font-size:18px;font-weight:700;cursor:text;outline:none}
+.hp-box:hover{border-color:var(--pri-m)}
+.hp-box[contenteditable=true]{border-color:var(--pri);background:var(--pri-l)}
+.hp-sub{border:1.5px dashed var(--brd);border-radius:8px;padding:6px 12px;font-size:13px;color:var(--txt2);cursor:text;outline:none}
+.hp-sub:hover{border-color:var(--pri-m)}
+.hp-sub[contenteditable=true]{border-color:var(--pri);background:var(--pri-l)}
+.pg-title{font-size:20px;font-weight:700;margin-bottom:3px}
+.pg-sub{font-size:13px;color:var(--txt3);margin-bottom:16px}
+.notice-bar{border-radius:8px;padding:10px 14px;font-size:13px;display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.gantt-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--brd)}
+.log-entry{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--brd)}
+.log-dot{width:8px;height:8px;border-radius:50%;background:var(--pri);margin-top:4px;flex-shrink:0}
+.tbl-scroll{overflow-x:auto}
+.eg{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.eo{width:34px;height:34px;border-radius:8px;border:1.5px solid var(--brd);background:var(--bg2);display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;transition:.15s}
+.eo:hover,.eo.sel{border-color:var(--pri);background:var(--pri-l)}
+@media(max-width:768px){.mg{grid-template-columns:1fr 1fr}.cg{grid-template-columns:1fr}.nav{display:none}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <div style="display:flex;align-items:center;gap:10px">
+    <div class="logo"><i class="ti ti-clipboard-list"></i></div>
+    <div><div class="brand-n" id="brand-n">NPD Management System</div><div class="brand-s" id="brand-s">New Product Development · 2026</div></div>
+  </div>
+  <div class="nav">
+    <button class="nb on" id="nv-dash" onclick="go('dash')"><i class="ti ti-layout-dashboard" style="font-size:14px"></i>Dashboard</button>
+    <button class="nb" id="nv-ip" onclick="go('ip')"><i class="ti ti-loader" style="font-size:14px"></i>In Progress</button>
+    <button class="nb" id="nv-dn" onclick="go('dn')"><i class="ti ti-circle-check" style="font-size:14px"></i>Completed</button>
+    <button class="nb" id="nv-tl" onclick="go('tl')"><i class="ti ti-timeline" style="font-size:14px"></i>Timeline</button>
+    <button class="nb" id="nv-lg" onclick="go('lg')"><i class="ti ti-history" style="font-size:14px"></i>Change Log</button>
+  </div>
+  <div class="top-acts">
+    <button class="btn bo bsm" onclick="go('set')"><i class="ti ti-settings" style="font-size:13px"></i>ตั้งค่า</button>
+    <button class="btn bp" onclick="addProj()"><i class="ti ti-plus" style="font-size:13px"></i>New Project</button>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- DASHBOARD -->
+<div class="pg on" id="pg-dash">
+  <div class="card" style="padding:14px 18px;margin-bottom:16px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+      <div style="flex:1">
+        <div class="hp-box" id="hp-t" contenteditable="false">Project Dashboard</div>
+        <div class="hp-sub" id="hp-s" contenteditable="false" style="margin-top:6px">สรุปสถานะโครงการพัฒนาผลิตภัณฑ์ใหม่ ประจำปี 2026</div>
+      </div>
+      <button class="btn bo bsm" id="hp-btn" onclick="toggleHp()"><i class="ti ti-edit"></i>แก้ไขหน้าหลัก</button>
+    </div>
+    <div id="hp-msg" style="display:none;margin-top:8px;font-size:12px;color:var(--pri);background:var(--pri-l);padding:6px 12px;border-radius:6px"><i class="ti ti-pencil"></i> คลิกข้อความด้านบนเพื่อแก้ไข แล้วกด "บันทึก"</div>
+  </div>
+  <div id="notice-bar"></div>
+  <div class="mg">
+    <div class="mc mc-click" onclick="dashFilter('all')" id="mc-all" title="ดูโครงการทั้งหมด"><div class="ma" style="background:var(--pri)"></div><div class="mi" style="background:var(--pri-l)"><i class="ti ti-stack-2" style="color:var(--pri)"></i></div><div class="ml">ทั้งหมด</div><div class="mv" id="m0">0</div><div class="ms2">Total Projects</div><div class="mc-hint"><i class="ti ti-click"></i> คลิกดูรายการ</div></div>
+    <div class="mc mc-click" onclick="dashFilter('inprog')" id="mc-inprog" title="ดูเฉพาะ In Progress"><div class="ma" style="background:var(--ok)"></div><div class="mi" style="background:var(--ok-l)"><i class="ti ti-loader" style="color:var(--ok)"></i></div><div class="ml">In Progress</div><div class="mv" id="m1" style="color:var(--ok)">0</div><div class="ms2">กำลังดำเนินการ</div><div class="mc-hint"><i class="ti ti-click"></i> คลิกดูรายการ</div></div>
+    <div class="mc mc-click" onclick="dashFilter('done')" id="mc-done" title="ดูเฉพาะ Completed"><div class="ma" style="background:#2d8bba"></div><div class="mi" style="background:#e8f4f8"><i class="ti ti-circle-check" style="color:#2d8bba"></i></div><div class="ml">Completed</div><div class="mv" id="m2" style="color:#2d8bba">0</div><div class="ms2">เสร็จสมบูรณ์</div><div class="mc-hint"><i class="ti ti-click"></i> คลิกดูรายการ</div></div>
+    <div class="mc mc-click" onclick="dashFilter('delay')" id="mc-delay" title="ดูเฉพาะล่าช้า"><div class="ma" style="background:#E24B4A"></div><div class="mi" style="background:var(--err-l)"><i class="ti ti-alert-triangle" style="color:#E24B4A"></i></div><div class="ml">Delayed</div><div class="mv" id="m3" style="color:#E24B4A">0</div><div class="ms2">ล่าช้า</div><div class="mc-hint"><i class="ti ti-click"></i> คลิกดูรายการ</div></div>
+  </div>
+  <div class="cg">
+    <div class="cc">
+      <div class="ct">สถานะโครงการ</div><div class="cd">สัดส่วนแยกตามสถานะ</div>
+      <div style="display:flex;justify-content:center;gap:16px;align-items:center">
+        <div style="position:relative;width:140px;height:140px"><canvas id="dc" role="img" aria-label="Donut chart">Status distribution</canvas></div>
+        <div style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:var(--txt2)">
+          <span><span class="dot-green" style="margin-right:5px"></span>In Progress <b id="l0">0</b></span>
+          <span><span style="width:10px;height:10px;border-radius:2px;background:#2d8bba;display:inline-block;margin-right:5px;vertical-align:middle"></span>Completed <b id="l1">0</b></span>
+          <span><span class="dot-red" style="margin-right:5px"></span>Delayed <b id="l2">0</b></span>
+          <span><span class="dot-gray" style="margin-right:5px"></span>รอดำเนินการ <b id="l3">0</b></span>
+        </div>
+      </div>
+    </div>
+    <div class="cc">
+      <div class="ct">ความคืบหน้า</div><div class="cd">% completion แต่ละโครงการ</div>
+      <div style="position:relative;height:160px"><canvas id="bc" role="img" aria-label="Bar chart">Progress</canvas></div>
+    </div>
+  </div>
+  <div class="sb">
+    <span class="sl"><i class="ti ti-table" style="font-size:15px;color:var(--pri)"></i>รายการโครงการ <span class="sc" id="d-cnt"></span></span>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+      <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt2)">
+        <i class="ti ti-filter" style="font-size:14px;color:var(--pri)"></i>
+        <span>กรอง:</span>
+        <button class="filter-btn on" id="fb-all" onclick="dashFilter('all')">ทั้งหมด</button>
+        <button class="filter-btn" id="fb-inprog" onclick="dashFilter('inprog')"><span class="dot-green" style="width:6px;height:6px"></span> In Progress</button>
+        <button class="filter-btn" id="fb-done" onclick="dashFilter('done')">Completed</button>
+        <button class="filter-btn" id="fb-delay" onclick="dashFilter('delay')"><span class="dot-red" style="width:6px;height:6px"></span> ล่าช้า</button>
+        <button class="filter-btn" id="fb-wait" onclick="dashFilter('wait')">รอดำเนินการ</button>
+      </div>
+      <div style="width:1px;height:18px;background:var(--brd);margin:0 2px"></div>
+      <div style="display:flex;align-items:center;gap:5px;font-size:12px;color:var(--txt2)">
+        <i class="ti ti-arrows-sort" style="font-size:14px;color:var(--pri)"></i>
+        <span>เรียง:</span>
+        <select id="sort-sel" class="fi" style="padding:4px 8px;font-size:11px;width:auto;border-radius:6px" onchange="applyDashFilter()">
+          <option value="default">ตามลำดับเริ่มต้น</option>
+          <option value="done-first">Completed ก่อน</option>
+          <option value="inprog-first">In Progress ก่อน</option>
+          <option value="delay-first">ล่าช้าก่อน</option>
+          <option value="prog-desc">Progress มากสุด</option>
+          <option value="prog-asc">Progress น้อยสุด</option>
+          <option value="name-az">ชื่อ ก-ฮ</option>
+        </select>
+      </div>
+    </div>
+  </div>
+  <div id="filter-badge" style="display:none;margin-bottom:10px;padding:6px 12px;background:var(--pri-l);border-radius:8px;font-size:12px;color:var(--pri);display:flex;align-items:center;gap:8px">
+    <i class="ti ti-filter-filled"></i><span id="filter-badge-txt"></span>
+    <button onclick="dashFilter('all')" style="background:none;border:none;color:var(--pri);cursor:pointer;font-size:11px;margin-left:auto;display:flex;align-items:center;gap:3px"><i class="ti ti-x"></i>ล้างตัวกรอง</button>
+  </div>
+  <div class="tw"><table><thead><tr><th>#</th><th>ชื่อโครงการ</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>ความคืบหน้า</th><th>วันเริ่ม</th></tr></thead><tbody id="d-tb"></tbody></table>
+  <div id="d-empty" style="display:none;padding:28px;text-align:center;color:var(--txt3);font-size:13px"><i class="ti ti-mood-empty" style="font-size:28px;display:block;margin-bottom:8px"></i>ไม่พบโครงการในหมวดที่เลือก</div>
+  </div>
+</div>
+
+<!-- IN PROGRESS -->
+<div class="pg" id="pg-ip">
+  <div class="pg-title">In Progress</div><div class="pg-sub">โครงการที่กำลังดำเนินการ</div>
+  <div class="tw"><table><thead><tr><th>#</th><th>ชื่อโครงการ</th><th>วัตถุประสงค์</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>ความคืบหน้า</th><th></th></tr></thead><tbody id="ip-tb"></tbody></table></div>
+</div>
+
+<!-- COMPLETED -->
+<div class="pg" id="pg-dn">
+  <div class="pg-title">Completed</div><div class="pg-sub">โครงการที่เสร็จสมบูรณ์</div>
+  <div class="tw"><table><thead><tr><th>#</th><th>ชื่อโครงการ</th><th>วัตถุประสงค์</th><th>ผู้รับผิดชอบ</th><th>สถานะ</th><th>ความคืบหน้า</th><th></th></tr></thead><tbody id="dn-tb"></tbody></table></div>
+</div>
+
+<!-- PROJECT DETAIL -->
+<div class="pg" id="pg-dt">
+  <div class="br">
+    <button class="bg2" onclick="goBack()"><i class="ti ti-arrow-left"></i>ย้อนกลับ</button>
+    <div class="bc"><span id="bc-p">โครงการ</span><i class="ti ti-chevron-right" style="font-size:11px"></i><b id="bc-c">-</b></div>
+  </div>
+  <div class="dh">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+      <div style="flex:1">
+        <div class="dn" id="dt-n">-</div>
+        <div class="dm">
+          <div class="di"><i class="ti ti-user" style="font-size:14px"></i><span id="dt-l">-</span></div>
+          <div class="di"><i class="ti ti-calendar" style="font-size:14px"></i><span id="dt-s">-</span></div>
+          <div class="di"><i class="ti ti-chart-pie" style="font-size:14px"></i><span id="dt-p">0%</span></div>
+          <span id="dt-st" class="pill p-prog">-</span>
+        </div>
+        <div class="ob"><div class="ol"><i class="ti ti-target" style="font-size:11px"></i> วัตถุประสงค์โครงการ</div><div class="ot" id="dt-o">-</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;align-items:flex-end">
+        <button class="btn bo bsm" onclick="editProj()"><i class="ti ti-edit"></i>แก้ไข</button>
+        <button class="btn bo bsm" onclick="exportICS()"><i class="ti ti-calendar-export"></i>Export .ics</button>
+      </div>
+    </div>
+    <div style="margin-top:12px">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--txt3);margin-bottom:4px"><span>ความคืบหน้า</span><span id="dt-pp">0%</span></div>
+      <div class="pb" style="height:8px"><div class="pf" id="dt-pb" style="width:0%"></div></div>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tb on" id="tab-tk" onclick="stab('tk')">Task List &amp; Timeline</button>
+    <button class="tb" id="tab-ms" onclick="stab('ms')">Milestone</button>
+  </div>
+  <div class="spg on" id="spg-tk"><div id="tk-c"></div></div>
+  <div class="spg" id="spg-ms">
+    <div class="card" style="padding:20px 24px">
+      <div style="font-size:14px;font-weight:700;margin-bottom:3px">Milestone Overview</div>
+      <div style="font-size:12px;color:var(--txt3);margin-bottom:16px">สถานะการดำเนินงาน ณ ปัจจุบัน</div>
+      <div class="ms-track"><div class="ms-line" id="ms-l"></div><div class="ms-row" id="ms-r"></div></div>
+      <div style="display:flex;gap:14px;font-size:12px;color:var(--txt2);flex-wrap:wrap;margin-top:12px">
+        <span><span class="dot-green" style="margin-right:4px"></span>In Progress</span>
+        <span><span style="width:10px;height:10px;border-radius:50%;background:var(--ok);display:inline-block;margin-right:4px;vertical-align:middle"></span>เสร็จสิ้น</span>
+        <span><span class="dot-red" style="margin-right:4px"></span>ล่าช้า</span>
+        <span><span class="dot-gray" style="margin-right:4px"></span>ยังไม่เริ่ม</span>
+      </div>
+      <div id="ms-info" style="margin-top:14px;padding:12px 16px;background:var(--bg2);border-radius:8px;font-size:13px;color:var(--txt2)">คลิก milestone เพื่อดูรายละเอียด</div>
+    </div>
+  </div>
+</div>
+
+<!-- TIMELINE -->
+<div class="pg" id="pg-tl">
+  <div class="pg-title">Timeline</div><div class="pg-sub">Gantt chart ภาพรวมทุกโครงการ</div>
+  <div class="card" style="padding:16px 20px">
+    <div style="display:flex;gap:14px;font-size:12px;color:var(--txt2);margin-bottom:12px">
+      <span><span style="width:10px;height:10px;border-radius:2px;background:#9FE1CB;display:inline-block;margin-right:4px;vertical-align:middle;opacity:.8"></span>แผน</span>
+      <span><span class="dot-green" style="margin-right:4px"></span>In Progress</span>
+      <span><span style="width:10px;height:10px;border-radius:2px;background:#2d8bba;display:inline-block;margin-right:4px;vertical-align:middle"></span>Done</span>
+      <span><span class="dot-red" style="margin-right:4px"></span>Delayed</span>
+    </div>
+    <div style="display:flex;padding-left:220px;margin-bottom:6px">
+      <div style="flex:1;display:flex;justify-content:space-between;font-size:11px;color:var(--txt3)"><span>ม.ค.</span><span>ก.พ.</span><span>มี.ค.</span><span>เม.ย.</span><span>พ.ค.</span><span>มิ.ย.</span></div>
+    </div>
+    <div id="tl-c"></div>
+  </div>
+</div>
+
+<!-- CHANGE LOG -->
+<div class="pg" id="pg-lg">
+  <div class="pg-title">Change Log</div><div class="pg-sub">ประวัติการแก้ไขทั้งหมด</div>
+  <div class="card" style="padding:14px 20px"><div id="lg-c"></div></div>
+</div>
+
+<!-- SETTINGS -->
+<div class="pg" id="pg-set">
+  <div class="br"><button class="bg2" onclick="go('dash')"><i class="ti ti-arrow-left"></i>กลับหน้าหลัก</button></div>
+  <div class="pg-title">ตั้งค่าหน้าหลัก</div><div class="pg-sub">ปรับแต่งข้อความและการแสดงผล</div>
+  <div class="card" style="padding:20px 24px;margin-bottom:12px">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px">ข้อความ Dashboard</div>
+    <div class="fg"><label class="fl">ชื่อ Dashboard</label><input class="fi" id="s-t" value="Project Dashboard"></div>
+    <div class="fg"><label class="fl">คำอธิบาย</label><input class="fi" id="s-s" value="สรุปสถานะโครงการพัฒนาผลิตภัณฑ์ใหม่ ประจำปี 2026"></div>
+    <div class="fg"><label class="fl">ชื่อระบบ (Topbar)</label><input class="fi" id="s-bn" value="NPD Management System"></div>
+    <div class="fg"><label class="fl">Subtitle (Topbar)</label><input class="fi" id="s-bs" value="New Product Development · 2026"></div>
+  </div>
+  <div class="card" style="padding:20px 24px;margin-bottom:16px">
+    <div style="font-size:14px;font-weight:700;margin-bottom:14px">แถบประกาศ</div>
+    <div class="fg"><label class="fl">ข้อความประกาศ (ว่าง = ซ่อน)</label><input class="fi" id="s-n" placeholder="เช่น: กรุณาอัปเดตสถานะทุกวันศุกร์"></div>
+    <div class="fg"><label class="fl">สีแถบ</label>
+      <select class="fi" id="s-nc">
+        <option value="blue">น้ำเงิน</option><option value="green">เขียว</option><option value="yellow">เหลือง</option><option value="red">แดง</option>
+      </select>
+    </div>
+  </div>
+  <div style="display:flex;justify-content:flex-end;gap:9px">
+    <button class="btn bo" onclick="go('dash')">ยกเลิก</button>
+    <button class="btn bp" onclick="saveSets()"><i class="ti ti-check"></i>บันทึก</button>
+  </div>
+</div>
+
+</div><!-- .wrap -->
+
+<!-- MODAL -->
+<div class="mw" id="mw">
+  <div class="mb2">
+    <div class="mh"><div class="mt2" id="m-t">-</div><button class="bg2" onclick="closeM()"><i class="ti ti-x" style="font-size:16px"></i></button></div>
+    <div class="mbdy" id="m-b"></div>
+    <div class="mft" id="m-f"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+var DB={projects:[
+  {id:1,name:'กล่อง 150x255x98 mm. กระดาษลูกฟูก ลอน E',icon:'📦',status:'inprog',lead:'K.Thitan (MKD)',start:'2026-01-01',progress:35,objective:'พัฒนาบรรจุภัณฑ์กล่องลูกฟูกสำหรับสินค้าอาหารแช่แข็ง รองรับน้ำหนักไม่เกิน 5 กก.',tasks:[
+    {id:1,no:1,name:'เปิด IN DDD',asgn:'K.Thitan (MKD)',dur:1,ps:'20/4/2026',pe:'20/4/2026',as:'20/4/2026',ae:'20/4/2026',status:'done',note:'',imgs:[]},
+    {id:2,no:2,name:'โครงสร้าง Lay out',asgn:'K.Patcharin (DDD)',dur:3,ps:'21/4/2026',pe:'23/4/2026',as:'21/4/2026',ae:'',status:'inprog',note:'',imgs:[]},
+    {id:3,no:3,name:'ส่งขอราคาต้นทุน',asgn:'K.Patcharin (DDD)',dur:3,ps:'24/4/2026',pe:'26/4/2026',as:'',ae:'',status:'wait',note:'',imgs:[]},
+    {id:4,no:4,name:'ทางการตลาดพิจารณาราคา',asgn:'K.Thitan (MKD)',dur:7,ps:'27/4/2026',pe:'3/5/2026',as:'',ae:'',status:'wait',note:'',imgs:[]},
+    {id:5,no:5,name:'ทำ Mock up พร้อมราคา',asgn:'K.Patcharin (DDD)',dur:3,ps:'4/5/2026',pe:'6/5/2026',as:'',ae:'',status:'wait',note:'',imgs:[]},
+    {id:6,no:6,name:'อนุมัติโครงสร้าง',asgn:'K.Patcharin (DDD)',dur:1,ps:'7/5/2026',pe:'7/5/2026',as:'',ae:'',status:'wait',note:'ไม่สามารถขึ้นเครื่องจักร M53 ได้',imgs:[]}
+  ]},
+  {id:2,name:'กล่อง KFC 113x145x75 มม.',icon:'🍗',status:'inprog',lead:'K.Thitan (MKD)',start:'2026-01-01',progress:60,objective:'พัฒนากล่องบรรจุสำหรับ KFC Thailand ไก่ทอด 2 ชิ้น',tasks:[
+    {id:1,no:1,name:'ประชุมและกำหนด Timeline',asgn:'K.Patcharin (DDD)',dur:1,ps:'12/2/2026',pe:'12/2/2026',as:'12/2/2026',ae:'12/2/2026',status:'done',note:'',imgs:[]},
+    {id:2,no:2,name:'จัดทำแบบ AW',asgn:'K.Tawinrut (DDD)',dur:8,ps:'15/1/2026',pe:'22/1/2026',as:'15/1/2026',ae:'22/1/2026',status:'done',note:'',imgs:[]},
+    {id:3,no:3,name:'ออกแบบและสั่งทำโมล',asgn:'K.Akrapong (RID)',dur:3,ps:'23/3/2026',pe:'26/3/2026',as:'23/3/2026',ae:'30/4/2026',status:'delay',note:'ล่าช้า 35 วัน เนื่องจากผู้ผลิตโมลมีงานค้าง',imgs:[]},
+    {id:4,no:4,name:'สั่งทำโมลและส่งมอบ',asgn:'K.Laddawan (RID)',dur:7,ps:'5/4/2026',pe:'12/4/2026',as:'5/4/2026',ae:'',status:'inprog',note:'',imgs:[]}
+  ]},
+  {id:3,name:'งานทดสอบ พิมพ์ + Emboss',icon:'🖨️',status:'done',lead:'K.Thitan (MKD)',start:'2026-02-02',progress:100,objective:'ทดสอบกระบวนการพิมพ์ Offset UV + Emboss สำหรับ Premium packaging',tasks:[
+    {id:1,no:1,name:'เปิด IN DDD',asgn:'K.Thitan (MKD)',dur:1,ps:'2/2/2026',pe:'2/2/2026',as:'2/2/2026',ae:'2/2/2026',status:'done',note:'',imgs:[]},
+    {id:2,no:2,name:'โครงสร้าง Lay out',asgn:'K.Patcharin (DDD)',dur:1,ps:'3/2/2026',pe:'3/2/2026',as:'3/2/2026',ae:'3/2/2026',status:'done',note:'',imgs:[]},
+    {id:3,no:3,name:'ดำเนินการ ตัด+พิมพ์+ปั๊ม',asgn:'K.Akrapong (RID)',dur:8,ps:'16/2/2026',pe:'23/2/2026',as:'16/2/2026',ae:'20/2/2026',status:'done',note:'เสร็จก่อนกำหนด 3 วัน',imgs:[]},
+    {id:4,no:4,name:'ส่งมอบตัวอย่าง CS',asgn:'K.Sittiruch',dur:1,ps:'23/2/2026',pe:'23/2/2026',as:'23/2/2026',ae:'23/2/2026',status:'done',note:'',imgs:[]}
+  ]},
+  {id:4,name:'DW 8 Oz. เส้นระดับน้ำ 22 mm.',icon:'🥤',status:'done',lead:'K.Thitan (MKD)',start:'2026-01-01',progress:100,objective:'ถ้วยกระดาษ DW 8 Oz. เพิ่มเส้นบอกระดับน้ำ 22 mm. สำหรับลูกค้า QSR',tasks:[
+    {id:1,no:1,name:'ประชุมและกำหนด Timeline',asgn:'K.Patcharin (DDD)',dur:1,ps:'12/2/2026',pe:'12/2/2026',as:'12/2/2026',ae:'12/2/2026',status:'done',note:'',imgs:[]},
+    {id:2,no:2,name:'จัดทำแบบ AW',asgn:'K.Tawinrut (DDD)',dur:8,ps:'15/1/2026',pe:'22/1/2026',as:'15/1/2026',ae:'22/1/2026',status:'done',note:'',imgs:[]},
+    {id:3,no:3,name:'ตัด ปั๊ม ขึ้นรูป',asgn:'K.Sittiruch',dur:3,ps:'18/2/2026',pe:'24/2/2026',as:'18/2/2026',ae:'24/2/2026',status:'done',note:'',imgs:[]},
+    {id:4,no:4,name:'นำส่งตัวอย่าง CS',asgn:'K.Akrapong (RID)',dur:1,ps:'25/2/2026',pe:'25/2/2026',as:'25/2/2026',ae:'25/2/2026',status:'done',note:'',imgs:[]}
+  ]},
+  {id:5,name:'พาทิชั่น 4 ช่อง 240x146 mm.',icon:'📋',status:'inprog',lead:'K.Thitan (MKD)',start:'2026-04-20',progress:15,objective:'ผลิตพาทิชั่น kraft 4 ช่อง สำหรับบรรจุภัณฑ์ขวด/กระป๋อง',tasks:[
+    {id:1,no:1,name:'เปิด IN DDD',asgn:'K.Thitan (MKD)',dur:1,ps:'20/4/2026',pe:'20/4/2026',as:'20/4/2026',ae:'20/4/2026',status:'done',note:'',imgs:[]},
+    {id:2,no:2,name:'โครงสร้าง Lay out',asgn:'K.Patcharin (DDD)',dur:2,ps:'21/4/2026',pe:'22/4/2026',as:'',ae:'',status:'inprog',note:'',imgs:[]}
+  ]}
+],log:[]};
+
+// ============================================================
+// STATE
+// ============================================================
+var curP=null,prevPg='dash',editHp=false,dc2=null,bc2=null;
+var sets={notice:'',noticeColor:'blue'};
+var dragSrcIdx=null;
+
+// ============================================================
+// STATUS HELPERS
+// ============================================================
+var ST_OPTS=[
+  {v:'wait',l:'รอดำเนินการ'},
+  {v:'inprog',l:'กำลังดำเนินการ'},
+  {v:'done',l:'เสร็จสิ้น'},
+  {v:'delay',l:'ล่าช้า'}
+];
+
+function stClass(s){
+  if(s==='done')return 'p-done';
+  if(s==='delay')return 'p-delay';
+  if(s==='inprog')return 'p-prog';
+  return 'p-wait';
+}
+function stLabel(s){
+  var o=ST_OPTS.find(x=>x.v===s);return o?o.l:'รอดำเนินการ';
+}
+function stDot(s){
+  if(s==='inprog')return '<span class="dot-green"></span>';
+  if(s==='delay')return '<span class="dot-red"></span>';
+  if(s==='done')return '<span class="dot-blue"></span>';
+  return '<span class="dot-gray"></span>';
+}
+function projStClass(s){
+  if(s==='done')return 'p-done';
+  if(s==='delay')return 'p-delay';
+  if(s==='inprog')return 'p-prog';
+  return 'p-wait';
+}
+function projStLabel(s){
+  if(s==='done')return 'เสร็จสมบูรณ์';
+  if(s==='delay')return 'ล่าช้า';
+  if(s==='inprog')return 'กำลังดำเนินการ';
+  return 'รอดำเนินการ';
+}
+function projStDot(s){
+  if(s==='inprog')return '<span class="dot-green"></span>';
+  if(s==='delay')return '<span class="dot-red"></span>';
+  if(s==='done')return '<span class="dot-blue"></span>';
+  return '<span class="dot-gray"></span>';
+}
+
+// ============================================================
+// DATE HELPERS (dd/m/yyyy)
+// ============================================================
+function fmtD(s){
+  if(!s)return '—';
+  // already dd/m/yyyy
+  if(s.indexOf('/')>-1)return s;
+  // iso yyyy-mm-dd
+  var p=s.split('-');
+  if(p.length===3)return parseInt(p[2])+'/'+parseInt(p[1])+'/'+p[0];
+  return s;
+}
+function parseD(s){
+  if(!s||s==='—')return null;
+  if(s.indexOf('/')>-1){
+    var p=s.split('/');
+    if(p.length===3){var d=new Date(parseInt(p[2]),parseInt(p[1])-1,parseInt(p[0]));return isNaN(d)?null:d;}
+  }
+  var d=new Date(s);return isNaN(d)?null:d;
+}
+function diffDays(a,b){
+  var da=parseD(a),db=parseD(b);
+  if(!da||!db)return null;
+  return Math.round((db-da)/86400000);
+}
+function addDays(dStr,n){
+  var d=parseD(dStr);if(!d)return dStr;
+  d.setDate(d.getDate()+n);
+  return d.getDate()+'/'+(d.getMonth()+1)+'/'+d.getFullYear();
+}
+function toInputDate(s){
+  var d=parseD(s);if(!d)return '';
+  var mm=String(d.getMonth()+1).padStart(2,'0'),dd2=String(d.getDate()).padStart(2,'0');
+  return d.getFullYear()+'-'+mm+'-'+dd2;
+}
+function fromInputDate(s){
+  if(!s)return '';
+  var p=s.split('-');
+  if(p.length===3)return parseInt(p[2])+'/'+parseInt(p[1])+'/'+p[0];
+  return s;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function go(p){
+  document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pg-'+p).classList.add('on');
+  var nb=document.getElementById('nv-'+p);if(nb)nb.classList.add('on');
+  if(p==='dash')rdash();
+  else if(p==='ip')rlist('ip');
+  else if(p==='dn')rlist('dn');
+  else if(p==='tl')rtl();
+  else if(p==='lg')rlg();
+  else if(p==='set')loadSet();
+  prevPg=p;
+}
+function goBack(){
+  go(['dash','ip','dn','tl','lg'].includes(prevPg)?prevPg:'dash');
+}
+
+// ============================================================
+// PROJECT DETAIL
+// ============================================================
+function showDt(id){
+  var p=DB.projects.find(x=>x.id===id);if(!p)return;
+  curP=p;
+  document.querySelectorAll('.pg').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(x=>x.classList.remove('on'));
+  document.getElementById('pg-dt').classList.add('on');
+  document.getElementById('bc-p').textContent=p.status==='done'?'Completed':'In Progress';
+  document.getElementById('bc-c').textContent=p.name.length>36?p.name.substr(0,36)+'…':p.name;
+  document.getElementById('dt-n').textContent=p.name;
+  document.getElementById('dt-l').textContent=p.lead||'-';
+  document.getElementById('dt-s').textContent=p.start||'-';
+  document.getElementById('dt-p').textContent=p.progress+'%';
+  document.getElementById('dt-pp').textContent=p.progress+'%';
+  document.getElementById('dt-pb').style.width=p.progress+'%';
+  var sb=document.getElementById('dt-st');
+  sb.className='pill '+projStClass(p.status);
+  sb.innerHTML=projStDot(p.status)+' '+projStLabel(p.status);
+  document.getElementById('dt-o').textContent=p.objective||'ยังไม่ได้ระบุวัตถุประสงค์';
+  stab('tk');
+}
+
+function stab(t){
+  document.querySelectorAll('.tb').forEach(x=>x.classList.remove('on'));
+  document.querySelectorAll('.spg').forEach(x=>x.classList.remove('on'));
+  document.getElementById('tab-'+t).classList.add('on');
+  document.getElementById('spg-'+t).classList.add('on');
+  if(t==='tk')rtk();
+  if(t==='ms')rms();
+}
+
+// ============================================================
+// TASK LIST & TIMELINE RENDER
+// ============================================================
+function rtk(){
+  var p=curP;if(!p)return;
+  var c=document.getElementById('tk-c');
+
+  var stOpts=ST_OPTS.map(o=>'<option value="'+o.v+'">'+o.l+'</option>').join('');
+
+  var rows='';
+  p.tasks.forEach(function(t,idx){
+    var planDur=(t.ps&&t.pe)?diffDays(t.ps,t.pe)+1:t.dur||null;
+    var actDur=(t.as&&t.ae)?diffDays(t.as,t.ae)+1:null;
+    var dayCell='<span style="color:var(--txt3)">—</span>';
+    if(actDur!==null&&planDur!==null){
+      var diff=actDur-planDur;
+      if(diff>0)dayCell='<span class="day-late">+'+diff+' วัน</span>';
+      else if(diff<0)dayCell='<span class="day-ok">'+diff+' วัน</span>';
+      else dayCell='<span style="color:var(--txt2)">ตรงกำหนด</span>';
+    }else if(actDur!==null)dayCell='<span style="color:var(--txt2)">'+actDur+' วัน</span>';
+
+    rows+='<tr draggable="true" data-idx="'+idx+'" ondragstart="dStart(this,'+idx+')" ondragover="dOver(event,this)" ondrop="dDrop(event,this,'+idx+')" ondragleave="dLeave(this)">'
+      +'<td><span class="drag-handle" title="ลากเพื่อย้ายตำแหน่ง"><i class="ti ti-grip-vertical"></i></span></td>'
+      +'<td style="color:var(--txt3);font-weight:700">'+t.no+'</td>'
+      +'<td style="max-width:200px"><div style="line-height:1.4;font-weight:500">'+esc(t.name)+'</div></td>'
+      +'<td><select class="fi" style="padding:4px 8px;font-size:11px;width:auto" onchange="chgTaskSt('+t.id+',this.value)">'
+        +ST_OPTS.map(o=>'<option value="'+o.v+'"'+(t.status===o.v?' selected':'')+'>'+o.l+'</option>').join('')
+      +'</select></td>'
+      +'<td style="font-size:11px;color:var(--txt2)">'+fmtD(t.ps)+'</td>'
+      +'<td style="font-size:11px;color:var(--txt2)">'+fmtD(t.pe)+'</td>'
+      +'<td style="font-size:11px;color:var(--txt2)">'+fmtD(t.as)+'</td>'
+      +'<td style="font-size:11px;color:var(--txt2)">'+fmtD(t.ae)+'</td>'
+      +'<td>'+dayCell+'</td>'
+      +'<td style="max-width:160px;font-size:11px;color:'+(t.note?'var(--err)':'var(--txt3)')+'">'+esc(t.note||'—')+'</td>'
+      +'<td style="white-space:nowrap">'
+        +'<button class="bg2" onclick="editTask('+t.id+')" title="แก้ไข"><i class="ti ti-edit" style="font-size:13px"></i></button>'
+        +'<button class="bg2" onclick="insertTaskAfter('+idx+')" title="แทรก Task ใหม่ด้านล่าง"><i class="ti ti-row-insert-bottom" style="font-size:13px"></i></button>'
+        +'<button class="bdanger" onclick="delTask('+t.id+')" title="ลบ Task"><i class="ti ti-trash" style="font-size:13px"></i></button>'
+      +'</td>'
+      +'</tr>';
+  });
+
+  var imgSec=p.tasks.filter(t=>t.imgs&&t.imgs.length).map(t=>'<div style="margin-bottom:8px"><b>Task #'+t.no+':</b> '+esc(t.name.substr(0,40))+'<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:5px">'+t.imgs.map(img=>'<img src="'+img+'" style="width:70px;height:70px;border-radius:8px;object-fit:cover;border:1px solid var(--brd)">').join('')+'</div></div>').join('');
+
+  c.innerHTML=
+    '<div style="display:flex;justify-content:flex-end;gap:14px;font-size:12px;color:var(--txt2);margin-bottom:10px">'
+    +'<span><span class="day-ok">–N วัน</span> เสร็จก่อนกำหนด</span>'
+    +'<span><span class="day-late">+N วัน</span> เกินกำหนด</span></div>'
+    +'<div class="tbl-scroll"><div class="tw"><table class="task-tbl" id="task-tbl">'
+    +'<thead><tr><th style="width:30px"></th><th style="width:32px">#</th><th>กิจกรรม</th><th>สถานะ</th>'
+    +'<th>Plan Start</th><th>Plan Finish</th><th>Actual Start</th><th>Actual Finish</th>'
+    +'<th>ผลต่าง</th><th>หมายเหตุ</th><th style="width:100px"></th></tr></thead>'
+    +'<tbody>'+rows+'</tbody></table></div></div>'
+    +(imgSec?'<div style="margin-top:14px;background:var(--bg2);border-radius:10px;padding:14px"><div style="font-size:13px;font-weight:700;margin-bottom:10px">รูปภาพประกอบ</div>'+imgSec+'</div>':'')
+    +'<div class="add-task-row" onclick="addTask()" style="display:flex;align-items:center;gap:10px">'
+    +'<i class="ti ti-plus-circle" style="font-size:20px"></i>'
+    +'<span style="font-size:13px;font-weight:600">เพิ่ม Task ใหม่</span>'
+    +'<span style="font-size:12px;color:var(--txt3)">(คลิกเพื่อเพิ่ม Task ถัดไป)</span>'
+    +'</div>'
+    +(p.tasks.length?'<div style="margin-top:10px;display:flex;align-items:center;gap:10px"><label class="fl" style="margin:0;white-space:nowrap">เพิ่มรูป Task:</label>'
+    +'<select id="img-sel" class="fi" style="width:auto;font-size:12px;padding:5px 10px">'+p.tasks.map(t=>'<option value="'+t.id+'">Task #'+t.no+': '+esc(t.name.substr(0,25))+'</option>').join('')+'</select>'
+    +'<label class="btn bo bsm" style="cursor:pointer"><input type="file" accept="image/*" style="display:none" onchange="addImg(this)"><i class="ti ti-upload"></i> เลือกรูป</label></div>':'');
+}
+
+// ============================================================
+// DRAG & DROP REORDER
+// ============================================================
+function dStart(el,idx){dragSrcIdx=idx;el.classList.add('dragging');}
+function dOver(e,el){e.preventDefault();el.classList.add('drag-over');}
+function dLeave(el){el.classList.remove('drag-over');}
+function dDrop(e,el,toIdx){
+  e.preventDefault();el.classList.remove('drag-over');
+  var p=curP;if(!p||dragSrcIdx===null||dragSrcIdx===toIdx)return;
+  var moved=p.tasks.splice(dragSrcIdx,1)[0];
+  p.tasks.splice(toIdx,0,moved);
+  p.tasks.forEach((t,i)=>t.no=i+1);
+  dragSrcIdx=null;
+  alog('ย้ายตำแหน่ง Task "'+moved.name.substr(0,30)+'"','ผู้ใช้งาน',p.name);
+  rtk();
+}
+
+// ============================================================
+// CHANGE TASK STATUS INLINE
+// ============================================================
+function chgTaskSt(tid,val){
+  var p=curP;if(!p)return;
+  var t=p.tasks.find(x=>x.id===tid);if(!t)return;
+  t.status=val;
+  alog('เปลี่ยนสถานะ Task #'+t.no+' → '+stLabel(val),'ผู้ใช้งาน',p.name);
+
+  // ตรวจสอบว่า Task ทั้งหมดเสร็จสิ้นหรือยัง
+  if(p.tasks.length>0 && p.tasks.every(function(tk){return tk.status==='done';})){
+    if(p.status!=='done'){
+      var yes=confirm(
+        '✅ Task ทุกรายการของโครงการ "'+p.name+'" เสร็จสิ้นแล้ว!\n\n'+
+        'ต้องการย้ายโครงการนี้ไปยัง "Completed" หรือไม่?\n\n'+
+        '[ตกลง] = ย้ายไป Completed พร้อมอัปเดต Progress 100%\n'+
+        '[ยกเลิก] = คงสถานะโครงการไว้ก่อน'
+      );
+      if(yes){
+        p.status='done';
+        p.progress=100;
+        alog('ย้ายโครงการ "'+p.name+'" → Completed (Task ทุกรายการเสร็จสิ้น)','ระบบอัตโนมัติ',p.name);
+        showDt(p.id); // refresh detail page
+        return;
+      }
+    }
+  }
+  // refresh task table เพื่ออัปเดต UI
+  rtk();
+}
+
+// ============================================================
+// INSERT TASK AFTER INDEX
+// ============================================================
+function insertTaskAfter(idx){
+  var p=curP;if(!p)return;
+  // open add task modal, will insert at position idx+1
+  openTaskModal(null,idx+1);
+}
+
+// ============================================================
+// DELETE TASK
+// ============================================================
+function delTask(tid){
+  var p=curP;if(!p)return;
+  var t=p.tasks.find(x=>x.id===tid);if(!t)return;
+  if(!confirm('ลบ Task #'+t.no+' "'+t.name+'" ?'))return;
+  p.tasks=p.tasks.filter(x=>x.id!==tid);
+  p.tasks.forEach((t,i)=>t.no=i+1);
+  alog('ลบ Task "'+t.name.substr(0,30)+'"','ผู้ใช้งาน',p.name);
+  rtk();
+}
+
+// ============================================================
+// ADD / EDIT TASK MODAL
+// ============================================================
+function addTask(){openTaskModal(null,null);}
+function editTask(tid){
+  var p=curP;if(!p)return;
+  var t=p.tasks.find(x=>x.id===tid);if(!t)return;
+  openTaskModal(t,null);
+}
+
+function openTaskModal(t,insertAt){
+  var isEdit=!!t;
+  document.getElementById('m-t').textContent=isEdit?'แก้ไข Task #'+t.no:insertAt!==null?'แทรก Task ใหม่ที่ตำแหน่ง '+(insertAt+1):'เพิ่ม Task ใหม่';
+  document.getElementById('m-b').innerHTML=
+    '<div class="fg"><label class="fl">ชื่อกิจกรรม *</label><textarea class="fi" id="tf-n" rows="2" placeholder="ระบุรายละเอียดกิจกรรม">'+(isEdit?esc(t.name):'')+'</textarea></div>'
+    +'<div class="fg"><label class="fl">ผู้รับผิดชอบ</label><input class="fi" id="tf-a" value="'+(isEdit?esc(t.asgn||''):'')+'"></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">Duration (วัน)</label><input class="fi" id="tf-d" type="number" min="1" value="'+(isEdit?t.dur||1:1)+'"></div>'
+    +'<div class="fg"><label class="fl">สถานะ</label><select class="fi" id="tf-st">'+ST_OPTS.map(o=>'<option value="'+o.v+'"'+(isEdit&&t.status===o.v?' selected':(!isEdit&&o.v==='wait'?' selected':''))+'>'+o.l+'</option>').join('')+'</select></div></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">Plan Start</label><input class="fi" id="tf-ps" type="date" value="'+(isEdit?toInputDate(t.ps):'')+'"></div>'
+    +'<div class="fg"><label class="fl">Plan Finish</label><input class="fi" id="tf-pe" type="date" value="'+(isEdit?toInputDate(t.pe):'')+'"></div></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">Actual Start</label><input class="fi" id="tf-as" type="date" value="'+(isEdit?toInputDate(t.as):'')+'"></div>'
+    +'<div class="fg"><label class="fl">Actual Finish</label><input class="fi" id="tf-ae" type="date" value="'+(isEdit?toInputDate(t.ae):'')+'"></div></div>'
+    +'<div class="fg"><label class="fl">หมายเหตุ / ปัญหา <span style="color:var(--err);font-size:10px">(แสดงในที่ประชุม)</span></label>'
+    +'<textarea class="fi" id="tf-nt" rows="2" placeholder="ระบุสาเหตุของปัญหาหรือการล่าช้า">'+(isEdit?esc(t.note||''):'')+'</textarea></div>'
+    +'<div class="fg"><label class="fl">ชื่อผู้แก้ไข *</label><input class="fi" id="tf-e" placeholder="กรอกชื่อ-นามสกุล"></div>';
+
+  document.getElementById('m-f').innerHTML=
+    '<button class="btn bo" onclick="closeM()">ยกเลิก</button>'
+    +'<button class="btn bp" onclick="saveTaskModal('+(isEdit?t.id:'null')+','+(insertAt!==null?insertAt:'null')+')"><i class="ti ti-check"></i>บันทึก</button>';
+
+  document.getElementById('mw').classList.add('open');
+}
+
+function saveTaskModal(tid,insertAt){
+  var p=curP;if(!p)return;
+  var name=document.getElementById('tf-n').value.trim();
+  var editor=document.getElementById('tf-e').value.trim();
+  if(!name){alert('กรุณาระบุชื่อกิจกรรม');return;}
+  if(!editor){alert('กรุณาระบุชื่อผู้แก้ไข');return;}
+  var dur=parseInt(document.getElementById('tf-d').value)||1;
+  var ps=fromInputDate(document.getElementById('tf-ps').value);
+  var pe=fromInputDate(document.getElementById('tf-pe').value);
+  var as2=fromInputDate(document.getElementById('tf-as').value);
+  var ae=fromInputDate(document.getElementById('tf-ae').value);
+  var st=document.getElementById('tf-st').value;
+  var nt=document.getElementById('tf-nt').value;
+
+  if(tid!==null){
+    // EDIT
+    var t=p.tasks.find(x=>x.id===tid);if(!t)return;
+    t.name=name;t.asgn=document.getElementById('tf-a').value;
+    t.dur=dur;t.status=st;t.ps=ps;t.pe=pe;t.as=as2;t.ae=ae;t.note=nt;
+    alog('แก้ไข Task #'+t.no+' "'+name.substr(0,30)+'"',editor,p.name);
+  } else {
+    // NEW / INSERT
+    var mxid=p.tasks.length?Math.max(...p.tasks.map(t=>t.id)):0;
+    var newT={id:mxid+1,no:0,name,asgn:document.getElementById('tf-a').value,dur,status:st,ps,pe,as:as2,ae,note:nt,imgs:[]};
+
+    if(insertAt!==null){
+      // Insert at position
+      p.tasks.splice(insertAt,0,newT);
+      // Renumber
+      p.tasks.forEach((t,i)=>t.no=i+1);
+
+      // If inserted task has plan dates, ask about shifting
+      if(ps){
+        closeM();
+        var ans=confirm('ต้องการปรับวันที่ของ Task ที่อยู่ถัดจาก Task ที่แทรกใหม่ให้เลื่อนตามโดยอัตโนมัติหรือไม่?\n\n[ตกลง] = เลื่อนวันที่ทุก Task ที่อยู่หลังให้ขยับตาม Task ใหม่\n[ยกเลิก] = คงวันที่เดิมไว้ทั้งหมด');
+        if(ans){
+          // Shift tasks after insertAt
+          for(var i=insertAt+1;i<p.tasks.length;i++){
+            var tk=p.tasks[i];
+            if(tk.ps)tk.ps=addDays(tk.ps,dur);
+            if(tk.pe)tk.pe=addDays(tk.pe,dur);
+          }
+          alog('แทรก Task ใหม่ "'+name.substr(0,30)+'" และเลื่อนวันที่ Task ถัดไปอัตโนมัติ',editor,p.name);
+        }else{
+          alog('แทรก Task ใหม่ "'+name.substr(0,30)+'" (คงวันที่ Task ถัดไปเดิม)',editor,p.name);
+        }
+        rtk();return;
+      }
+    } else {
+      p.tasks.push(newT);
+      p.tasks.forEach((t,i)=>t.no=i+1);
+    }
+    alog('เพิ่ม Task "'+name.substr(0,30)+'"',editor,p.name);
+  }
+  closeM();rtk();
+}
+
+function addImg(inp){
+  var p=curP;if(!p)return;
+  var tid=parseInt(document.getElementById('img-sel').value);
+  var t=p.tasks.find(x=>x.id===tid);if(!t)return;
+  var file=inp.files[0];if(!file)return;
+  var r=new FileReader();
+  r.onload=function(e){if(!t.imgs)t.imgs=[];t.imgs.push(e.target.result);alog('อัปโหลดรูป Task #'+t.no,'ผู้ใช้งาน',p.name);rtk();};
+  r.readAsDataURL(file);
+}
+
+// ============================================================
+// MILESTONE
+// ============================================================
+function rms(){
+  var p=curP;if(!p||!p.tasks.length)return;
+  var ts=p.tasks,ci=-1;
+  for(var i=0;i<ts.length;i++){if(ts[i].status!=='done'){ci=i;break;}}
+  var allDone=ts.every(t=>t.status==='done');
+  if(allDone)ci=ts.length;
+  var pct=allDone?100:ci<0?0:Math.round(ci/ts.length*100);
+  document.getElementById('ms-l').style.background='linear-gradient(to right,var(--pri) '+pct+'%,var(--brd) '+pct+'%)';
+  document.getElementById('ms-r').innerHTML=ts.map(function(t,i){
+    var cls='',lc='',ico='';
+    if(t.status==='done'){cls='done';lc='done';ico='<i class="ti ti-check" style="font-size:10px"></i>';}
+    else if(t.status==='delay'){cls='late';lc='late';ico='<i class="ti ti-alert-triangle" style="font-size:10px"></i>';}
+    else if(i===ci){cls='cur';lc='cur';ico='<i class="ti ti-clock" style="font-size:10px"></i>';}
+    return '<div class="ms-item" onclick="msDt('+i+')"><div class="ms-dot '+cls+'">'+ico+'</div><div class="ms-lbl '+lc+'">'+(t.name.length>18?esc(t.name.substr(0,18))+'…':esc(t.name))+'</div><div class="ms-d">'+fmtD(t.ps)+'</div></div>';
+  }).join('');
+  document.getElementById('ms-info').innerHTML='<b>สถานะปัจจุบัน:</b> '+(allDone?'✅ เสร็จสมบูรณ์ทุก Task':ci<0?'⏳ รอดำเนินการ':'🔄 กำลังดำเนินการ Task #'+ts[ci].no+': '+ts[ci].name)+' ('+pct+'%)';
+}
+function msDt(i){
+  var p=curP;if(!p)return;var t=p.tasks[i];if(!t)return;
+  document.getElementById('ms-info').innerHTML='<b>Task #'+t.no+':</b> '+esc(t.name)+'<br><span style="color:var(--txt2)">ผู้รับผิดชอบ: '+esc(t.asgn||'—')+' · สถานะ: '+stLabel(t.status)+'<br>แผน: '+fmtD(t.ps)+' → '+fmtD(t.pe)+'</span>'+(t.note?'<br><span style="color:var(--err)">⚠ '+esc(t.note)+'</span>':'');
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function rdash(){
+  var all=DB.projects;
+  var ip=all.filter(p=>p.status==='inprog').length;
+  var dn=all.filter(p=>p.status==='done').length;
+  var dl=all.filter(p=>p.status==='delay').length;
+  var wt=all.filter(p=>p.status==='wait').length;
+  document.getElementById('m0').textContent=all.length;
+  document.getElementById('m1').textContent=ip;
+  document.getElementById('m2').textContent=dn;
+  document.getElementById('m3').textContent=dl;
+  document.getElementById('l0').textContent=ip;
+  document.getElementById('l1').textContent=dn;
+  document.getElementById('l2').textContent=dl;
+  document.getElementById('l3').textContent=wt;
+  var rec=all.slice(0,6);
+  document.getElementById('d-cnt').textContent=rec.length+' รายการ';
+  rdc();rbc();rnotice();
+  applyDashFilter();
+}
+
+// ============================================================
+// DASHBOARD FILTER & SORT
+// ============================================================
+var curFilter='all';
+
+function dashFilter(f){
+  curFilter=f;
+  // Update filter buttons
+  ['all','inprog','done','delay','wait'].forEach(function(k){
+    var b=document.getElementById('fb-'+k);
+    if(b) b.classList.toggle('on', k===f);
+  });
+  // Update metric card highlight
+  ['all','inprog','done','delay'].forEach(function(k){
+    var mc=document.getElementById('mc-'+k);
+    if(mc) mc.classList.toggle('mc-active', k===f);
+  });
+  applyDashFilter();
+}
+
+function applyDashFilter(){
+  var f=curFilter;
+  var sortVal=document.getElementById('sort-sel')?document.getElementById('sort-sel').value:'default';
+  var all=DB.projects.slice();
+
+  // Filter
+  var list;
+  if(f==='all') list=all;
+  else if(f==='inprog') list=all.filter(p=>p.status==='inprog');
+  else if(f==='done') list=all.filter(p=>p.status==='done');
+  else if(f==='delay') list=all.filter(p=>p.status==='delay');
+  else if(f==='wait') list=all.filter(p=>p.status==='wait');
+  else list=all;
+
+  // Sort
+  var ORDER={done:0,inprog:1,delay:2,wait:3};
+  if(sortVal==='done-first') list=list.slice().sort((a,b)=>(a.status==='done'?0:1)-(b.status==='done'?0:1));
+  else if(sortVal==='inprog-first') list=list.slice().sort((a,b)=>(a.status==='inprog'?0:1)-(b.status==='inprog'?0:1));
+  else if(sortVal==='delay-first') list=list.slice().sort((a,b)=>(a.status==='delay'?0:1)-(b.status==='delay'?0:1));
+  else if(sortVal==='prog-desc') list=list.slice().sort((a,b)=>b.progress-a.progress);
+  else if(sortVal==='prog-asc') list=list.slice().sort((a,b)=>a.progress-b.progress);
+  else if(sortVal==='name-az') list=list.slice().sort((a,b)=>a.name.localeCompare(b.name,'th'));
+
+  // Badge
+  var badge=document.getElementById('filter-badge');
+  var badgeTxt=document.getElementById('filter-badge-txt');
+  var labels={'all':'ทั้งหมด','inprog':'In Progress','done':'Completed','delay':'ล่าช้า','wait':'รอดำเนินการ'};
+  if(badge && badgeTxt){
+    if(f!=='all'||sortVal!=='default'){
+      badge.style.display='flex';
+      var txt='กำลังแสดง: '+labels[f||'all'];
+      if(sortVal!=='default'){
+        var sLabels={'done-first':'Completed ก่อน','inprog-first':'In Progress ก่อน','delay-first':'ล่าช้าก่อน','prog-desc':'Progress มาก→น้อย','prog-asc':'Progress น้อย→มาก','name-az':'ชื่อ ก-ฮ'};
+        txt+=' · เรียง: '+sLabels[sortVal];
+      }
+      badgeTxt.textContent=txt;
+    }else{
+      badge.style.display='none';
+    }
+  }
+
+  // Render table
+  var cnt=document.getElementById('d-cnt');
+  var empty=document.getElementById('d-empty');
+  var tb=document.getElementById('d-tb');
+  if(cnt) cnt.textContent=list.length+' รายการ';
+  if(!list.length){
+    if(tb) tb.innerHTML='';
+    if(empty) empty.style.display='block';
+    return;
+  }
+  if(empty) empty.style.display='none';
+  if(tb) tb.innerHTML=list.map((p,i)=>
+    '<tr onclick="showDt('+p.id+')" title="คลิกดูรายละเอียด">'
+    +'<td style="color:var(--txt3)">'+(i+1)+'</td>'
+    +'<td><div style="display:flex;align-items:center;gap:8px"><span style="font-size:18px">'+p.icon+'</span><span style="font-weight:600">'+(p.name.length>40?esc(p.name.substr(0,40))+'…':esc(p.name))+'</span></div></td>'
+    +'<td style="color:var(--txt2)">'+esc(p.lead||'-')+'</td>'
+    +'<td><span class="pill '+projStClass(p.status)+'">'+projStDot(p.status)+' '+projStLabel(p.status)+'</span></td>'
+    +'<td style="min-width:110px"><div class="pw"><div class="pb"><div class="pf" style="width:'+p.progress+'%"></div></div><span class="pp2">'+p.progress+'%</span></div></td>'
+    +'<td style="color:var(--txt3);font-size:12px">'+esc(p.start||'-')+'</td></tr>'
+  ).join('');
+}
+
+function rlist(type){
+  var list=type==='ip'?DB.projects.filter(p=>p.status==='inprog'||p.status==='delay'):DB.projects.filter(p=>p.status==='done');
+  document.getElementById(type+'-tb').innerHTML=list.map((p,i)=>
+    '<tr><td style="color:var(--txt3)">'+(i+1)+'</td>'
+    +'<td onclick="showDt('+p.id+')" style="cursor:pointer"><div style="display:flex;align-items:center;gap:8px"><span style="font-size:17px">'+p.icon+'</span><span style="font-weight:600">'+(p.name.length>34?esc(p.name.substr(0,34))+'…':esc(p.name))+'</span></div></td>'
+    +'<td style="color:var(--txt2);max-width:150px;font-size:11px">'+(p.objective?esc(p.objective.substr(0,55))+(p.objective.length>55?'…':''):'—')+'</td>'
+    +'<td style="color:var(--txt2)">'+esc(p.lead||'-')+'</td>'
+    +'<td><span class="pill '+projStClass(p.status)+'">'+projStDot(p.status)+' '+projStLabel(p.status)+'</span></td>'
+    +'<td style="min-width:100px"><div class="pw"><div class="pb"><div class="pf" style="width:'+p.progress+'%"></div></div><span class="pp2">'+p.progress+'%</span></div></td>'
+    +'<td><button class="btn bo bsm" onclick="showDt('+p.id+')"><i class="ti ti-arrow-right"></i>ดู</button></td></tr>'
+  ).join('');
+}
+
+function rtl(){
+  var c=document.getElementById('tl-c');
+  var s0=new Date('2026-01-01').getTime(),span=180*86400000;
+  c.innerHTML=DB.projects.filter(p=>p.tasks.some(t=>t.ps)).map(p=>{
+    var ts=p.tasks.filter(t=>t.ps);
+    var pS=Math.min(...ts.map(t=>{var d=parseD(t.ps);return d?d.getTime():Infinity;}));
+    var pE=Math.max(...ts.map(t=>{var d=parseD(t.pe||t.ps);return d?d.getTime()+7*86400000:0;}));
+    var l=Math.max(0,(pS-s0)/span*100),w=Math.max(1,Math.min(100-l,(pE-pS)/span*100));
+    var col=p.status==='done'?'#2d8bba':p.status==='delay'?'#E24B4A':'#1D9E75';
+    return '<div class="gantt-row"><div style="width:220px;flex-shrink:0;display:flex;align-items:center;gap:6px;font-size:12px;color:var(--txt2);cursor:pointer" onclick="showDt('+p.id+')">'
+      +'<span style="font-size:16px">'+p.icon+'</span>'+(p.name.length>25?esc(p.name.substr(0,25))+'…':esc(p.name))+'</div>'
+      +'<div style="flex:1;height:20px;background:var(--bg2);border-radius:4px;position:relative;overflow:hidden">'
+      +'<div style="position:absolute;left:'+l+'%;width:'+Math.min(w,100-l)+'%;height:100%;background:'+col+';border-radius:4px;opacity:.85"></div></div>'
+      +'<span class="pill '+projStClass(p.status)+'" style="font-size:11px;flex-shrink:0;min-width:90px;justify-content:center">'+projStDot(p.status)+' '+projStLabel(p.status)+'</span></div>';
+  }).join('');
+}
+
+function rlg(){
+  var c=document.getElementById('lg-c');
+  if(!DB.log.length){c.innerHTML='<p style="color:var(--txt3);font-size:13px;padding:12px 0">ยังไม่มีประวัติ</p>';return;}
+  c.innerHTML=DB.log.map((e,i)=>
+    '<div class="log-entry"><div style="display:flex;flex-direction:column;align-items:center">'
+    +'<div class="log-dot"></div>'+(i<DB.log.length-1?'<div style="flex:1;width:1px;background:var(--brd);min-height:20px;margin-top:2px"></div>':'')+'</div>'
+    +'<div><div style="font-size:13px;color:var(--txt2)"><b style="color:var(--txt)">'+esc(e.who)+'</b> — '+esc(e.desc)+'</div>'
+    +'<div style="font-size:11px;color:var(--txt3);margin-top:2px">'+esc(e.time)+' · <span style="color:var(--pri)">'+esc(e.proj)+'</span></div></div></div>'
+  ).join('');
+}
+
+function rnotice(){
+  var nb=document.getElementById('notice-bar');nb.innerHTML='';
+  if(!sets.notice)return;
+  var cols={blue:['var(--pri-l)','#145069'],green:['var(--ok-l)','#085041'],yellow:['var(--warn-l)','#633806'],red:['var(--err-l)','#791F1F']};
+  var c=cols[sets.noticeColor]||cols.blue;
+  nb.innerHTML='<div class="notice-bar" style="background:'+c[0]+';color:'+c[1]+'"><i class="ti ti-speakerphone" style="font-size:15px"></i>'+esc(sets.notice)+'</div>';
+}
+
+// ============================================================
+// CHARTS
+// ============================================================
+function rdc(){
+  var ctx=document.getElementById('dc');if(!ctx)return;
+  var d=DB.projects;
+  var vals=[d.filter(p=>p.status==='inprog').length,d.filter(p=>p.status==='done').length,d.filter(p=>p.status==='delay').length,d.filter(p=>p.status==='wait').length];
+  if(dc2)dc2.destroy();
+  dc2=new Chart(ctx,{type:'doughnut',data:{labels:['In Progress','Completed','Delayed','รอดำเนินการ'],datasets:[{data:vals,backgroundColor:['#1D9E75','#2d8bba','#E24B4A','#888780'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.label+': '+c.parsed}}}}});
+}
+function rbc(){
+  var ctx=document.getElementById('bc');if(!ctx)return;
+  var top=DB.projects.slice(0,6);
+  if(bc2)bc2.destroy();
+  bc2=new Chart(ctx,{type:'bar',data:{labels:top.map(p=>p.name.length>16?p.name.substr(0,16)+'…':p.name),datasets:[{data:top.map(p=>p.progress),backgroundColor:top.map(p=>p.status==='done'?'#2d8bba':p.status==='delay'?'#E24B4A':'#1D9E75'),borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{min:0,max:100,ticks:{callback:v=>v+'%',font:{size:10}},grid:{color:'rgba(0,0,0,.04)'}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+// ============================================================
+// HOMEPAGE EDIT
+// ============================================================
+function toggleHp(){
+  editHp=!editHp;
+  var t=document.getElementById('hp-t'),s=document.getElementById('hp-s'),btn=document.getElementById('hp-btn'),msg=document.getElementById('hp-msg');
+  if(editHp){
+    t.contentEditable='true';s.contentEditable='true';t.focus();
+    btn.innerHTML='<i class="ti ti-check"></i>บันทึก';btn.style.cssText='background:var(--ok);color:#fff;padding:5px 10px;font-size:11px;';
+    msg.style.display='block';
+  }else{
+    t.contentEditable='false';s.contentEditable='false';
+    btn.innerHTML='<i class="ti ti-edit"></i>แก้ไขหน้าหลัก';btn.style.cssText='';
+    msg.style.display='none';
+    alog('แก้ไขข้อความ Dashboard','ผู้ดูแลระบบ','Dashboard');
+  }
+}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function loadSet(){
+  document.getElementById('s-t').value=document.getElementById('hp-t').textContent;
+  document.getElementById('s-s').value=document.getElementById('hp-s').textContent;
+  document.getElementById('s-bn').value=document.getElementById('brand-n').textContent;
+  document.getElementById('s-bs').value=document.getElementById('brand-s').textContent;
+  document.getElementById('s-n').value=sets.notice;
+  document.getElementById('s-nc').value=sets.noticeColor;
+}
+function saveSets(){
+  document.getElementById('hp-t').textContent=document.getElementById('s-t').value;
+  document.getElementById('hp-s').textContent=document.getElementById('s-s').value;
+  document.getElementById('brand-n').textContent=document.getElementById('s-bn').value;
+  document.getElementById('brand-s').textContent=document.getElementById('s-bs').value;
+  sets.notice=document.getElementById('s-n').value;
+  sets.noticeColor=document.getElementById('s-nc').value;
+  alog('บันทึกการตั้งค่าหน้าหลัก','ผู้ดูแลระบบ','Dashboard');
+  go('dash');
+}
+
+// ============================================================
+// ADD / EDIT PROJECT
+// ============================================================
+var EMOJIS=['📦','🗃️','📋','🫙','🍡','🖨️','🧃','🔄','🥤','🍗','🎁','🔬','🏭','📊','🎯','🛡️','🔧','💼','🌟','📌'];
+var PROJ_OPTS=[{v:'wait',l:'รอดำเนินการ'},{v:'inprog',l:'กำลังดำเนินการ'},{v:'done',l:'เสร็จสมบูรณ์'},{v:'delay',l:'ล่าช้า'}];
+
+function chk100(el,stId,wId){
+  var w=document.getElementById(wId),st=document.getElementById(stId);
+  if(parseInt(el.value)>=100){w.style.display='block';st.value='done';}else{w.style.display='none';}
+}
+function selE(e,el,hid){
+  el.closest('.eg').querySelectorAll('.eo').forEach(x=>x.classList.remove('sel'));
+  el.classList.add('sel');document.getElementById(hid).value=e;
+}
+
+function addProj(){
+  document.getElementById('m-t').textContent='เพิ่มโครงการใหม่';
+  document.getElementById('m-b').innerHTML=
+    '<div class="info"><i class="ti ti-info-circle" style="font-size:15px;flex-shrink:0"></i><span>Progress = 100% จะย้ายไป Completed อัตโนมัติ</span></div>'
+    +'<div class="fg"><label class="fl">ชื่อโครงการ *</label><input class="fi" id="f-n" placeholder="ระบุชื่อโครงการ"></div>'
+    +'<div class="fg"><label class="fl">วัตถุประสงค์</label><textarea class="fi" id="f-o" rows="2" placeholder="เป้าหมายของโครงการ"></textarea></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">ผู้รับผิดชอบ</label><input class="fi" id="f-l" placeholder="เช่น K.Thitan (MKD)"></div>'
+    +'<div class="fg"><label class="fl">วันเริ่มต้น</label><input class="fi" id="f-s" type="date" value="2026-01-01"></div></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">สถานะ</label><select class="fi" id="f-st">'+PROJ_OPTS.map(o=>'<option value="'+o.v+'">'+o.l+'</option>').join('')+'</select></div>'
+    +'<div class="fg"><label class="fl">ความคืบหน้า (%)</label><input class="fi" id="f-p" type="number" min="0" max="100" value="0" oninput="chk100(this,\'f-st\',\'f-w\')"></div></div>'
+    +'<div class="w100" id="f-w"><i class="ti ti-circle-check"></i> Progress 100% → ย้าย Completed อัตโนมัติ</div>'
+    +'<div class="fg"><label class="fl">ไอคอน</label><div class="eg">'+EMOJIS.map((e,i)=>'<div class="eo'+(i===0?' sel':'')+'" onclick="selE(\''+e+'\',this,\'f-i\')">'+e+'</div>').join('')+'</div><input type="hidden" id="f-i" value="📦"></div>'
+    +'<div class="fg"><label class="fl">ชื่อผู้แก้ไข *</label><input class="fi" id="f-e" placeholder="กรอกชื่อ-นามสกุล"></div>';
+  document.getElementById('m-f').innerHTML='<button class="btn bo" onclick="closeM()">ยกเลิก</button><button class="btn bp" onclick="saveProj()"><i class="ti ti-check"></i>บันทึก</button>';
+  document.getElementById('mw').classList.add('open');
+}
+
+function saveProj(){
+  var name=document.getElementById('f-n').value.trim(),editor=document.getElementById('f-e').value.trim();
+  if(!name){alert('กรุณาระบุชื่อโครงการ');return;}
+  if(!editor){alert('กรุณาระบุชื่อผู้แก้ไข');return;}
+  var prog=parseInt(document.getElementById('f-p').value)||0;
+  var st=prog>=100?'done':document.getElementById('f-st').value;
+  DB.projects.unshift({id:Date.now(),name,objective:document.getElementById('f-o').value,icon:document.getElementById('f-i').value,status:st,lead:document.getElementById('f-l').value||'-',start:document.getElementById('f-s').value,progress:prog,tasks:[]});
+  alog('เพิ่มโครงการ: "'+name+'"'+(prog>=100?' → Auto Completed':''),editor,name);
+  closeM();rdash();
+}
+
+function editProj(){
+  var p=curP;if(!p)return;
+  document.getElementById('m-t').textContent='แก้ไขโครงการ';
+  document.getElementById('m-b').innerHTML=
+    '<div class="info"><i class="ti ti-info-circle" style="font-size:15px;flex-shrink:0"></i><span>Progress = 100% จะย้ายไป Completed อัตโนมัติ</span></div>'
+    +'<div class="fg"><label class="fl">ชื่อโครงการ</label><input class="fi" id="ef-n" value="'+esc(p.name)+'"></div>'
+    +'<div class="fg"><label class="fl">วัตถุประสงค์</label><textarea class="fi" id="ef-o" rows="2">'+esc(p.objective||'')+'</textarea></div>'
+    +'<div class="fr"><div class="fg"><label class="fl">ผู้รับผิดชอบ</label><input class="fi" id="ef-l" value="'+esc(p.lead||'')+'"></div>'
+    +'<div class="fg"><label class="fl">ความคืบหน้า (%)</label><input class="fi" id="ef-p" type="number" min="0" max="100" value="'+p.progress+'" oninput="chk100(this,\'ef-st\',\'ef-w\')"></div></div>'
+    +'<div class="w100" id="ef-w" style="display:'+(p.progress>=100?'block':'none')+'"><i class="ti ti-circle-check"></i> Progress 100% → Completed</div>'
+    +'<div class="fg"><label class="fl">สถานะ</label><select class="fi" id="ef-st">'+PROJ_OPTS.map(o=>'<option value="'+o.v+'"'+(p.status===o.v?' selected':'')+'>'+o.l+'</option>').join('')+'</select></div>'
+    +'<div class="fg"><label class="fl">ชื่อผู้แก้ไข *</label><input class="fi" id="ef-e" placeholder="กรอกชื่อ-นามสกุล"></div>';
+  document.getElementById('m-f').innerHTML='<button class="btn bo" onclick="closeM()">ยกเลิก</button><button class="btn bp" onclick="saveEdit()"><i class="ti ti-check"></i>บันทึก</button>';
+  document.getElementById('mw').classList.add('open');
+}
+
+function saveEdit(){
+  var p=curP;if(!p)return;
+  var editor=document.getElementById('ef-e').value.trim();
+  if(!editor){alert('กรุณาระบุชื่อผู้แก้ไข');return;}
+  var prog=parseInt(document.getElementById('ef-p').value)||0;
+  var wasIP=p.status!=='done';
+  p.name=document.getElementById('ef-n').value;
+  p.objective=document.getElementById('ef-o').value;
+  p.lead=document.getElementById('ef-l').value;
+  p.progress=prog;
+  p.status=prog>=100?'done':document.getElementById('ef-st').value;
+  var auto=prog>=100&&wasIP;
+  alog('แก้ไขโครงการ "'+p.name+'"'+(auto?' → Auto Completed':''),editor,p.name);
+  if(auto)alert('✅ ย้ายไป Completed อัตโนมัติ (Progress = 100%)');
+  closeM();showDt(p.id);
+}
+
+// ============================================================
+// EXPORT ICS
+// ============================================================
+function exportICS(){
+  var p=curP;if(!p)return;
+  var ts=p.tasks.filter(t=>t.ps);
+  if(!ts.length){alert('ยังไม่มีข้อมูลวันที่');return;}
+  var ics='BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//NPD Tracker//TH\r\nCALSCALE:GREGORIAN\r\n';
+  ts.forEach(t=>{
+    var d=parseD(t.ps);if(!d)return;
+    var s=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    var ed=parseD(t.pe||t.ps);if(!ed)ed=d;
+    ed.setDate(ed.getDate()+1);
+    var e=ed.getFullYear()+String(ed.getMonth()+1).padStart(2,'0')+String(ed.getDate()).padStart(2,'0');
+    ics+='BEGIN:VEVENT\r\nUID:'+p.id+'-'+t.id+'@npd\r\nDTSTAMP:'+new Date().toISOString().replace(/[-:.]/g,'').slice(0,15)+'Z\r\n'
+      +'DTSTART;VALUE=DATE:'+s+'\r\nDTEND;VALUE=DATE:'+e+'\r\n'
+      +'SUMMARY:[NPD] '+p.name+' — '+t.name+'\r\n'
+      +'DESCRIPTION:ผู้รับผิดชอบ: '+(t.asgn||'-')+'\\nสถานะ: '+stLabel(t.status)+(t.note?'\\nหมายเหตุ: '+t.note:'')+'\r\n'
+      +'CATEGORIES:NPD Project\r\nEND:VEVENT\r\n';
+  });
+  ics+='END:VCALENDAR';
+  var blob=new Blob([ics],{type:'text/calendar;charset=utf-8'});
+  var url=URL.createObjectURL(blob);
+  var a=document.createElement('a');a.href=url;a.download='NPD_'+p.name.substr(0,20).replace(/[^a-zA-Z0-9ก-๙]/g,'_')+'.ics';a.click();
+  URL.revokeObjectURL(url);
+  alog('Export .ics: "'+p.name+'"','ผู้ใช้งาน',p.name);
+  alert('✅ Export สำเร็จ!\nนำไฟล์ .ics ไป Import ใน Outlook/Teams Calendar ได้เลย');
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function alog(desc,who,proj){
+  DB.log.unshift({desc,who,proj,time:new Date().toLocaleString('th-TH',{day:'2-digit',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'})});
+}
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function closeM(){document.getElementById('mw').classList.remove('open');}
+
+// ============================================================
+// INIT
+// ============================================================
+rdash();
+</script>
+</body>
+</html>
